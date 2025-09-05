@@ -1,0 +1,44 @@
+#!/bin/bash
+#
+# Pterodactyl Wings Installer (shivam edition)
+#
+
+set -e
+
+echo "🚀 Installing Pterodactyl Wings..."
+
+apt update -y && apt upgrade -y
+
+curl -fsSL https://get.docker.com -o get-docker.sh
+bash get-docker.sh
+
+curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+chmod +x /usr/local/bin/docker-compose
+
+cd /etc
+mkdir -p pterodactyl
+cd pterodactyl
+
+curl -Lo wings https://github.com/pterodactyl/wings/releases/latest/download/wings_linux_amd64
+chmod +x wings
+
+cat > /etc/systemd/system/wings.service <<EOL
+[Unit]
+Description=Pterodactyl Wings Daemon
+After=docker.service
+Requires=docker.service
+
+[Service]
+User=root
+WorkingDirectory=/etc/pterodactyl
+ExecStart=/etc/pterodactyl/wings
+Restart=on-failure
+StartLimitInterval=600
+
+[Install]
+WantedBy=multi-user.target
+EOL
+
+systemctl enable --now wings
+
+echo "✅ Wings installed and running"
